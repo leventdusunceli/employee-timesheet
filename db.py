@@ -1,0 +1,136 @@
+import sqlite3
+from pathlib import Path
+
+import pandas as pd
+
+DB_PATH = Path(__file__).parent / "data" / "timesheet.db"
+
+MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def get_connection():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    DB_PATH.parent.mkdir(exist_ok=True)
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS employees (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS work_hours (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                employee_id INTEGER NOT NULL REFERENCES employees(id),
+                year INTEGER NOT NULL,
+                month INTEGER NOT NULL,
+                hours REAL NOT NULL,
+                UNIQUE(employee_id, year, month)
+            )
+        """)
+
+
+def add_employee(name: str) -> None:
+    with get_connection() as conn:
+        conn.execute("INSERT INTO employees (name) VALUES (?)", (name.strip(),))
+
+
+def list_employees(active_only: bool = False) -> pd.DataFrame:
+    query = "SELECT id, name, is_active FROM employees"
+    if active_only:
+        query += " WHERE is_active = 1"
+    query += " ORDER BY name"
+    with get_connection() as conn:
+        return pd.read_sql_query(query, conn)
+
+
+def set_employee_active(employee_id: int, active: bool) -> None:
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE employees SET is_active = ? WHERE id = ?",
+            (1 if active else 0, employee_id),
+        )
+
+
+def employee_has_hours(employee_id: int) -> bool:
+    with get_connection() as conn:
+        cur = conn.execute(
+            "SELECT COUNT(*) FROM work_hours WHERE employee_id = ?", (employee_id,)
+        )
+        return cur.fetchone()[0] > 0
+
+
+def delete_employee(employee_id: int) -> bool:
+    """Hard-delete an employee. Refuses if they have recorded hours."""
+    if employee_has_hours(employee_id):
+        return False
+    with get_connection() as conn:
+        conn.execute("DELETE FROM employees WHERE id = ?", (employee_id,))
+    return True
+
+
+def upsert_hours(employee_id: int, year: int, month: int, hours: float) -> None:
+    with get_connection() as conn:
+        conn.execute("""
+            INSERT INTO work_hours (employee_id, year, month, hours)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(employee_id, year, month)
+            DO UPDATE SET hours = excluded.hours
+        """, (employee_id, year, month, hours))
+
+
+def get_all_hours() -> pd.DataFrame:
+    query = """
+        SELECT e.name AS employee, w.year, w.month, w.hours
+        FROM work_hours w
+        JOIN employees e ON e.id = w.employee_id
+        ORDER BY e.name, w.year, w.month
+    """
+    with get_connection() as conn:
+        return pd.read_sql_query(query, conn)
+
+
+def get_hours_for_month(year: int, month: int) -> pd.DataFrame:
+    query = """
+        SELECT e.name AS employee, w.hours
+        FROM work_hours w
+        JOIN employees e ON e.id = w.employee_id
+        WHERE w.year = ? AND w.month = ?
+        ORDER BY e.name
+    """
+    with get_connection() as conn:
+        return pd.read_sql_query(query, conn, params=(year, month))
+
+
+def get_hours_for_employee(employee_id: int, periods=None) -> pd.DataFrame:
+    """periods: optional list of (year, month) tuples to filter to."""
+    query = """
+        SELECT w.year, w.month, w.hours
+        FROM work_hours w
+        WHERE w.employee_id = ?
+        ORDER BY w.year, w.month
+    """
+    with get_connection() as conn:
+        df = pd.read_sql_query(query, conn, params=(employee_id,))
+    if periods:
+        wanted = set(periods)
+        df = df[df.apply(lambda r: (int(r.year), int(r.month)) in wanted, axis=1)]
+    return df
+
+
+def get_available_periods_for_employee(employee_id: int):
+    with get_connection() as conn:
+        cur = conn.execute(
+            "SELECT DISTINCT year, month FROM work_hours WHERE employee_id = ? ORDER BY year, month",
+            (employee_id,),
+        )
+        return cur.fetchall()
