@@ -8,6 +8,8 @@ import exports
 
 st.set_page_config(page_title="Employee Timesheet", layout="wide")
 db.init_db()
+if st.secrets.get("SEED_DEMO_DATA", False):
+    db.seed_demo_data()
 
 PAGES = [
     "Employees",

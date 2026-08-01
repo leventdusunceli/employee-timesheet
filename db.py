@@ -44,6 +44,25 @@ def add_employee(name: str) -> None:
         conn.execute("INSERT INTO employees (name) VALUES (?)", (name.strip(),))
 
 
+def seed_demo_data() -> None:
+    """Populate a handful of obviously-fake employees and hours, but only if the
+    database is completely empty (so this never touches a database that already
+    has real data in it)."""
+    if not list_employees().empty:
+        return
+    demo_employees = {
+        "Alex Demo": {(2026, 6): 152.0, (2026, 7): 148.5},
+        "Sam Example": {(2026, 6): 160.0, (2026, 7): 155.25},
+        "Jordan Sample": {(2026, 6): 140.5, (2026, 7): 162.0},
+    }
+    for name, hours_by_period in demo_employees.items():
+        add_employee(name)
+        emp = list_employees()
+        employee_id = int(emp.loc[emp.name == name, "id"].iloc[0])
+        for (year, month), hours in hours_by_period.items():
+            upsert_hours(employee_id, year, month, hours)
+
+
 def list_employees(active_only: bool = False) -> pd.DataFrame:
     query = "SELECT id, name, is_active FROM employees"
     if active_only:
