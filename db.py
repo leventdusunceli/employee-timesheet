@@ -44,10 +44,22 @@ def add_employee(name: str) -> None:
         conn.execute("INSERT INTO employees (name) VALUES (?)", (name.strip(),))
 
 
+_RETIRED_DEMO_NAMES = {"Alex Demo", "Sam Example", "Jordan Sample"}
+
+
 def seed_demo_data() -> None:
     """Populate a handful of obviously-fake employees and hours, but only if the
     database is completely empty (so this never touches a database that already
-    has real data in it)."""
+    has real data in it). Also removes employees from a previous, now-retired
+    round of demo names, so a demo deploy can pick up renamed demo data."""
+    with get_connection() as conn:
+        rows = conn.execute("SELECT id, name FROM employees").fetchall()
+    for employee_id, name in rows:
+        if name in _RETIRED_DEMO_NAMES:
+            with get_connection() as conn:
+                conn.execute("DELETE FROM work_hours WHERE employee_id = ?", (employee_id,))
+                conn.execute("DELETE FROM employees WHERE id = ?", (employee_id,))
+
     if not list_employees().empty:
         return
     demo_employees = {
