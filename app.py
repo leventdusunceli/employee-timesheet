@@ -118,7 +118,8 @@ elif page == "Enter Hours":
 # ---------------------------------------------------------------- Import Hours
 elif page == "Import Hours":
     st.header("Import Hours from Excel")
-    st.caption("Expects a spreadsheet with a 'Personal' column (employee name) and a 'Stunden' column (hours).")
+    st.caption("Accepts a 'Personal' or 'Mitarbeiter' column (employee name) and a 'Stunden' column (hours) — "
+               "this covers both raw source files and this app's own Month export.")
 
     col1, col2 = st.columns(2)
     with col1:
@@ -129,7 +130,12 @@ elif page == "Import Hours":
 
     uploaded = st.file_uploader("Excel file", type=["xlsx"])
     if uploaded is not None:
-        import_df = pd.read_excel(uploaded)[["Personal", "Stunden"]].dropna(subset=["Personal"])
+        raw_df = pd.read_excel(uploaded)
+        name_col = next((c for c in ("Personal", "Mitarbeiter") if c in raw_df.columns), None)
+        if name_col is None or "Stunden" not in raw_df.columns:
+            st.error("File must have a 'Personal' or 'Mitarbeiter' column and a 'Stunden' column.")
+            st.stop()
+        import_df = raw_df[[name_col, "Stunden"]].rename(columns={name_col: "Personal"}).dropna(subset=["Personal"])
         import_df["Stunden"] = import_df["Stunden"].fillna(0.0)
 
         st.subheader("Preview")
