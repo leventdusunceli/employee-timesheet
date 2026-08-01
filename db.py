@@ -51,9 +51,9 @@ def seed_demo_data() -> None:
     if not list_employees().empty:
         return
     demo_employees = {
-        "Alex Demo": {(2026, 6): 152.0, (2026, 7): 148.5},
-        "Sam Example": {(2026, 6): 160.0, (2026, 7): 155.25},
-        "Jordan Sample": {(2026, 6): 140.5, (2026, 7): 162.0},
+        "Wolfgang Falafel": {(2026, 6): 152.0, (2026, 7): 148.5},
+        "Gundula Shakshuka": {(2026, 6): 160.0, (2026, 7): 155.25},
+        "Bernd Humus": {(2026, 6): 140.5, (2026, 7): 162.0},
     }
     for name, hours_by_period in demo_employees.items():
         add_employee(name)
