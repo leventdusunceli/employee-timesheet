@@ -116,6 +116,13 @@ def delete_employee(employee_id: int) -> bool:
         return False
     with get_connection() as conn:
         conn.execute("DELETE FROM employees WHERE id = ?", (employee_id,))
+
+
+def force_delete_employee(employee_id: int) -> None:
+    """Hard-delete an employee and all of their hours, regardless of history."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM work_hours WHERE employee_id = ?", (employee_id,))
+        conn.execute("DELETE FROM employees WHERE id = ?", (employee_id,))
     return True
 
 

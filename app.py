@@ -83,7 +83,12 @@ if page == "Employees":
                     st.rerun()
         with col2:
             if has_hours:
-                st.caption("Has recorded hours — can only be deactivated, not deleted.")
+                st.caption("Has recorded hours — deleting also deletes their hours. Check the box to confirm.")
+                confirm_force = st.checkbox("Permanently delete this person and all their hours")
+                if confirm_force:
+                    if st.button("Force delete", type="secondary"):
+                        db.force_delete_employee(target)
+                        st.rerun()
             else:
                 if st.button("Delete permanently", type="secondary"):
                     db.delete_employee(target)
