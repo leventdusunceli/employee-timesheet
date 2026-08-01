@@ -6,7 +6,10 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 
-from db import MONTH_NAMES
+GERMAN_MONTH_NAMES = [
+    "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember",
+]
 
 TABLE_STYLE = TableStyle([
     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2c3e50")),
@@ -36,29 +39,29 @@ def _build_pdf(title: str, headers: list, rows: list) -> bytes:
 def _build_excel(df: pd.DataFrame) -> bytes:
     buffer = BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="Hours")
+        df.to_excel(writer, index=False, sheet_name="Stunden")
     return buffer.getvalue()
 
 
 def month_export(year: int, month: int, df: pd.DataFrame):
     """df has columns: employee, hours"""
-    title = f"Working Hours — {MONTH_NAMES[month - 1]} {year}"
-    display_df = df.rename(columns={"employee": "Employee", "hours": "Hours"})
+    title = f"Arbeitsstunden — {GERMAN_MONTH_NAMES[month - 1]} {year}"
+    display_df = df.rename(columns={"employee": "Mitarbeiter", "hours": "Stunden"})
     excel_bytes = _build_excel(display_df)
     rows = [[r.employee, f"{r.hours:g}"] for r in df.itertuples()]
-    pdf_bytes = _build_pdf(title, ["Employee", "Hours"], rows)
+    pdf_bytes = _build_pdf(title, ["Mitarbeiter", "Stunden"], rows)
     return excel_bytes, pdf_bytes
 
 
 def employee_export(employee_name: str, df: pd.DataFrame):
     """df has columns: year, month, hours"""
-    title = f"Working Hours — {employee_name}"
+    title = f"Arbeitsstunden — {employee_name}"
     display_df = df.copy()
-    display_df["Month"] = display_df["month"].apply(lambda m: MONTH_NAMES[m - 1])
-    display_df = display_df.rename(columns={"year": "Year", "hours": "Hours"})[
-        ["Year", "Month", "Hours"]
+    display_df["Monat"] = display_df["month"].apply(lambda m: GERMAN_MONTH_NAMES[m - 1])
+    display_df = display_df.rename(columns={"year": "Jahr", "hours": "Stunden"})[
+        ["Jahr", "Monat", "Stunden"]
     ]
     excel_bytes = _build_excel(display_df)
-    rows = [[r.Year, r.Month, f"{r.Hours:g}"] for r in display_df.itertuples()]
-    pdf_bytes = _build_pdf(title, ["Year", "Month", "Hours"], rows)
+    rows = [[r.Jahr, r.Monat, f"{r.Stunden:g}"] for r in display_df.itertuples()]
+    pdf_bytes = _build_pdf(title, ["Jahr", "Monat", "Stunden"], rows)
     return excel_bytes, pdf_bytes

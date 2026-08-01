@@ -128,13 +128,13 @@ elif page == "Export — Month (All Employees)":
         st.dataframe(month_df.rename(columns={"employee": "Employee", "hours": "Hours"}),
                      use_container_width=True, hide_index=True)
         excel_bytes, pdf_bytes = exports.month_export(int(year), int(month), month_df)
-        label = f"{MONTH_NAMES[int(month) - 1]}_{int(year)}"
+        label = f"{exports.GERMAN_MONTH_NAMES[int(month) - 1]}_{int(year)}"
         col1, col2 = st.columns(2)
         with col1:
-            st.download_button("Download Excel", excel_bytes, file_name=f"hours_{label}.xlsx",
+            st.download_button("Download Excel", excel_bytes, file_name=f"Stunden_{label}.xlsx",
                                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         with col2:
-            st.download_button("Download PDF", pdf_bytes, file_name=f"hours_{label}.pdf", mime="application/pdf")
+            st.download_button("Download PDF", pdf_bytes, file_name=f"Stunden_{label}.pdf", mime="application/pdf")
 
 # ---------------------------------------------------------------- Export: Employee
 elif page == "Export — Employee History":
@@ -172,7 +172,7 @@ elif page == "Export — Employee History":
             safe_name = employee_name.strip().replace(" ", "_")
             col1, col2 = st.columns(2)
             with col1:
-                st.download_button("Download Excel", excel_bytes, file_name=f"hours_{safe_name}.xlsx",
+                st.download_button("Download Excel", excel_bytes, file_name=f"Stunden_{safe_name}.xlsx",
                                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             with col2:
-                st.download_button("Download PDF", pdf_bytes, file_name=f"hours_{safe_name}.pdf", mime="application/pdf")
+                st.download_button("Download PDF", pdf_bytes, file_name=f"Stunden_{safe_name}.pdf", mime="application/pdf")
