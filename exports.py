@@ -65,3 +65,18 @@ def employee_export(employee_name: str, df: pd.DataFrame):
     rows = [[r.Jahr, r.Monat, f"{r.Stunden:g}"] for r in display_df.itertuples()]
     pdf_bytes = _build_pdf(title, ["Jahr", "Monat", "Stunden"], rows)
     return excel_bytes, pdf_bytes
+
+
+def full_backup_export(employees_df: pd.DataFrame, hours_df: pd.DataFrame) -> bytes:
+    """A raw, complete dump of every employee and every hours record, for backup
+    purposes rather than presentation — kept in plain English regardless of the
+    other exports' German localization."""
+    buffer = BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        employees_df.rename(columns={"name": "Name", "is_active": "Active"}).to_excel(
+            writer, index=False, sheet_name="Employees"
+        )
+        hours_df.rename(columns={"employee": "Employee", "year": "Year", "month": "Month", "hours": "Hours"}).to_excel(
+            writer, index=False, sheet_name="Hours"
+        )
+    return buffer.getvalue()

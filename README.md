@@ -55,6 +55,15 @@ year/month picker. Unrecognized names are created as new employees
 automatically; blank hours are recorded as `0`. This is the safe way to
 seed a fresh deploy with real data without ever committing it to git.
 
+## Backup
+
+Hosted platforms (e.g. Streamlit Community Cloud) don't guarantee the
+local filesystem survives a reboot or redeploy — only what's in git does.
+The **Backup** page (editor-only) lets you download the raw `.db` file
+(for a true 1:1 restore by dropping it back into `data/`) or a plain
+Excel copy of every employee and every hours record. Worth doing
+periodically for any instance being used as a real source of truth.
+
 ## Demo data
 
 Setting `SEED_DEMO_DATA = true` in secrets populates a few obviously-fake

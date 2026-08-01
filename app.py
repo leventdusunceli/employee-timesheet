@@ -34,7 +34,7 @@ else:
 
 PAGES = ["All Records", "Export — Month (All Employees)", "Export — Employee History"]
 if is_editor:
-    PAGES = ["Employees", "Enter Hours", "Import Hours"] + PAGES
+    PAGES = ["Employees", "Enter Hours", "Import Hours", "Backup"] + PAGES
 
 page = st.sidebar.radio("Navigate", PAGES)
 st.title("Employee Working Hours")
@@ -158,6 +158,20 @@ elif page == "Import Hours":
                 employee_id = db.get_or_create_employee(name)
                 db.upsert_hours(employee_id, int(year), int(month), float(row["Stunden"]))
             st.success(f"Imported {len(import_df)} rows ({new_employees} new employee(s) created).")
+
+# ---------------------------------------------------------------- Backup
+elif page == "Backup":
+    st.header("Backup")
+    st.caption("Hosted storage (e.g. Streamlit Community Cloud) isn't guaranteed to persist across "
+               "reboots or redeploys. Download a copy here periodically so you always have your own.")
+
+    db_bytes = db.DB_PATH.read_bytes()
+    st.download_button("Download database file (.db)", db_bytes, file_name="timesheet_backup.db",
+                        mime="application/octet-stream")
+
+    backup_bytes = exports.full_backup_export(db.list_employees(), db.get_all_hours())
+    st.download_button("Download as Excel (Employees + Hours)", backup_bytes, file_name="timesheet_backup.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 # ---------------------------------------------------------------- All Records
 elif page == "All Records":
