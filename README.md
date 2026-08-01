@@ -28,3 +28,35 @@ streamlit run app.py
 This opens the app at `http://localhost:8501`. Data is stored locally in
 `data/timesheet.db`, which is created automatically on first run and is not
 committed to git.
+
+## Read-only sharing
+
+By default the app has no access control — running it locally with no
+`secrets.toml` gives full edit access, same as always.
+
+To share a **live, read-only** view (e.g. a deployed instance for someone
+else to browse), set a secret:
+
+```toml
+EDIT_PASSWORD = "some-passphrase"
+```
+
+Once this is set, the app opens in read-only mode (All Records + both
+Export pages only). Entering the correct password in the sidebar unlocks
+the full app (Employees, Enter Hours, Import Hours) for that browser
+session only — anyone without the password only ever sees the read-only
+pages.
+
+## Bulk-importing hours
+
+The **Import Hours** page (editor-only) accepts an `.xlsx` file with a
+`Personal` column (employee name) and a `Stunden` column (hours), plus a
+year/month picker. Unrecognized names are created as new employees
+automatically; blank hours are recorded as `0`. This is the safe way to
+seed a fresh deploy with real data without ever committing it to git.
+
+## Demo data
+
+Setting `SEED_DEMO_DATA = true` in secrets populates a few obviously-fake
+employees (for showing the app off publicly) — but only if the database is
+completely empty, so it never touches real data.

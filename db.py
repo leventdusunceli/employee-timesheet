@@ -44,6 +44,16 @@ def add_employee(name: str) -> None:
         conn.execute("INSERT INTO employees (name) VALUES (?)", (name.strip(),))
 
 
+def get_or_create_employee(name: str) -> int:
+    name = name.strip()
+    existing = list_employees()
+    match = existing.loc[existing.name == name]
+    if not match.empty:
+        return int(match.iloc[0].id)
+    add_employee(name)
+    return int(list_employees().loc[lambda d: d.name == name].iloc[0].id)
+
+
 _RETIRED_DEMO_NAMES = {"Alex Demo", "Sam Example", "Jordan Sample"}
 
 

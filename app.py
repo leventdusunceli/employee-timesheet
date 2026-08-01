@@ -1,23 +1,40 @@
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 import db
 from db import MONTH_NAMES
 import exports
 
+def get_secret(key, default=None):
+    try:
+        return st.secrets.get(key, default)
+    except Exception:
+        return default
+
+
 st.set_page_config(page_title="Employee Timesheet", layout="wide")
 db.init_db()
-if st.secrets.get("SEED_DEMO_DATA", False):
+if get_secret("SEED_DEMO_DATA", False):
     db.seed_demo_data()
 
-PAGES = [
-    "Employees",
-    "Enter Hours",
-    "All Records",
-    "Export — Month (All Employees)",
-    "Export — Employee History",
-]
+edit_password = get_secret("EDIT_PASSWORD")
+if not edit_password:
+    is_editor = True
+else:
+    if "is_editor" not in st.session_state:
+        st.session_state.is_editor = False
+    if not st.session_state.is_editor:
+        entered = st.sidebar.text_input("Editor password", type="password")
+        if entered and entered == edit_password:
+            st.session_state.is_editor = True
+            st.rerun()
+    is_editor = st.session_state.is_editor
+
+PAGES = ["All Records", "Export — Month (All Employees)", "Export — Employee History"]
+if is_editor:
+    PAGES = ["Employees", "Enter Hours", "Import Hours"] + PAGES
 
 page = st.sidebar.radio("Navigate", PAGES)
 st.title("Employee Working Hours")
@@ -97,6 +114,39 @@ elif page == "Enter Hours":
             if st.form_submit_button("Save"):
                 db.upsert_hours(employee_id, int(year), int(month), float(hours))
                 st.success(f"Saved {hours} hours for {MONTH_NAMES[month - 1]} {year}.")
+
+# ---------------------------------------------------------------- Import Hours
+elif page == "Import Hours":
+    st.header("Import Hours from Excel")
+    st.caption("Expects a spreadsheet with a 'Personal' column (employee name) and a 'Stunden' column (hours).")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        year = st.number_input("Year", min_value=2000, max_value=2100, value=date.today().year, step=1)
+    with col2:
+        month = st.selectbox("Month", range(1, 13), format_func=lambda m: MONTH_NAMES[m - 1],
+                              index=date.today().month - 1)
+
+    uploaded = st.file_uploader("Excel file", type=["xlsx"])
+    if uploaded is not None:
+        import_df = pd.read_excel(uploaded)[["Personal", "Stunden"]].dropna(subset=["Personal"])
+        import_df["Stunden"] = import_df["Stunden"].fillna(0.0)
+
+        st.subheader("Preview")
+        st.dataframe(import_df.rename(columns={"Personal": "Employee", "Stunden": "Hours"}),
+                     use_container_width=True, hide_index=True)
+
+        if st.button(f"Import {len(import_df)} rows for {MONTH_NAMES[int(month) - 1]} {int(year)}"):
+            existing_names = set(db.list_employees().name)
+            new_employees = 0
+            for _, row in import_df.iterrows():
+                name = str(row["Personal"]).strip()
+                if name not in existing_names:
+                    new_employees += 1
+                    existing_names.add(name)
+                employee_id = db.get_or_create_employee(name)
+                db.upsert_hours(employee_id, int(year), int(month), float(row["Stunden"]))
+            st.success(f"Imported {len(import_df)} rows ({new_employees} new employee(s) created).")
 
 # ---------------------------------------------------------------- All Records
 elif page == "All Records":
