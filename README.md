@@ -3,6 +3,11 @@
 A small local app for recording employee working hours per month, built with
 [Streamlit](https://streamlit.io/) and SQLite.
 
+**[Try the live demo](https://humus-stunden.streamlit.app/?demo=true)** — fully
+functional, seeded with fake employees, no password needed. Changes there
+never affect any real data (see [Running one hosted app as both "real" and
+"demo"](#running-one-hosted-app-as-both-real-and-demo) below).
+
 ## Features
 
 - Add / remove employees (removing keeps their history unless they have no hours logged, in which case it can be a permanent delete)
