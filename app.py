@@ -15,22 +15,30 @@ def get_secret(key, default=None):
 
 
 st.set_page_config(page_title="Employee Timesheet", layout="wide")
+
+demo_mode = st.query_params.get("demo") == "true"
+db.set_db_path(db.DEFAULT_DB_PATH.parent / "demo.db" if demo_mode else db.DEFAULT_DB_PATH)
+
 db.init_db()
-if get_secret("SEED_DEMO_DATA", False):
+if demo_mode or get_secret("SEED_DEMO_DATA", False):
     db.seed_demo_data()
 
-edit_password = get_secret("EDIT_PASSWORD")
-if not edit_password:
+if demo_mode:
     is_editor = True
+    st.sidebar.info("Demo mode — sample data only, fully editable, separate from any real data.")
 else:
-    if "is_editor" not in st.session_state:
-        st.session_state.is_editor = False
-    if not st.session_state.is_editor:
-        entered = st.sidebar.text_input("Editor password", type="password")
-        if entered and entered == edit_password:
-            st.session_state.is_editor = True
-            st.rerun()
-    is_editor = st.session_state.is_editor
+    edit_password = get_secret("EDIT_PASSWORD")
+    if not edit_password:
+        is_editor = True
+    else:
+        if "is_editor" not in st.session_state:
+            st.session_state.is_editor = False
+        if not st.session_state.is_editor:
+            entered = st.sidebar.text_input("Editor password", type="password")
+            if entered and entered == edit_password:
+                st.session_state.is_editor = True
+                st.rerun()
+        is_editor = st.session_state.is_editor
 
 PAGES = ["All Records", "Export — Month (All Employees)", "Export — Employee History"]
 if is_editor:
@@ -165,7 +173,7 @@ elif page == "Backup":
     st.caption("Hosted storage (e.g. Streamlit Community Cloud) isn't guaranteed to persist across "
                "reboots or redeploys. Download a copy here periodically so you always have your own.")
 
-    db_bytes = db.DB_PATH.read_bytes()
+    db_bytes = db.get_db_path().read_bytes()
     st.download_button("Download database file (.db)", db_bytes, file_name="timesheet_backup.db",
                         mime="application/octet-stream")
 

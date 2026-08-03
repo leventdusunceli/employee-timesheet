@@ -69,3 +69,20 @@ periodically for any instance being used as a real source of truth.
 Setting `SEED_DEMO_DATA = true` in secrets populates a few obviously-fake
 employees (for showing the app off publicly) — but only if the database is
 completely empty, so it never touches real data.
+
+## Running one hosted app as both "real" and "demo"
+
+Free hosting tiers often cap you to a single running app per account, so
+rather than deploying twice, append `?demo=true` to the app's URL to get
+a fully separate experience from the same deployment:
+
+- Plain URL — your real database, password-gated as configured via
+  `EDIT_PASSWORD`.
+- URL with `?demo=true` — a completely separate `data/demo.db` file, no
+  password required, auto-seeded with fake employees. Nothing done here
+  ever touches the real data, and vice versa.
+
+This is handled via `db.set_db_path()`, which uses a `contextvars`-based
+context rather than a plain module global — necessary because Streamlit
+serves multiple visitors' sessions concurrently in the same process, so a
+shared global would let one visitor's mode leak into another's session.

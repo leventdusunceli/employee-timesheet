@@ -1,24 +1,39 @@
+import contextvars
 import sqlite3
 from pathlib import Path
 
 import pandas as pd
 
-DB_PATH = Path(__file__).parent / "data" / "timesheet.db"
+DEFAULT_DB_PATH = Path(__file__).parent / "data" / "timesheet.db"
 
 MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 ]
 
+# contextvars, not a plain module global: Streamlit serves concurrent sessions
+# in the same process, and each session's script run gets its own context, so
+# switching databases for one session (e.g. demo mode) can never leak into
+# another session running at the same time.
+_db_path_var = contextvars.ContextVar("db_path", default=DEFAULT_DB_PATH)
+
+
+def set_db_path(path) -> None:
+    _db_path_var.set(Path(path))
+
+
+def get_db_path() -> Path:
+    return _db_path_var.get()
+
 
 def get_connection():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(get_db_path())
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
 def init_db():
-    DB_PATH.parent.mkdir(exist_ok=True)
+    get_db_path().parent.mkdir(exist_ok=True)
     with get_connection() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS employees (
